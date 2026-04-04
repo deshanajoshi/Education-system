@@ -6,8 +6,18 @@ import Student from '../models/Student';
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 export const getStudents = async (req: Request, res: Response): Promise<void> => {
   try {
-    const students = await Student.find({ isArchived: false });
-    res.json(students);
+    const page  = parseInt(req.query.page  as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 50;
+    const skip  = (page - 1) * limit;
+
+    const query = { isArchived: false };
+
+    const [data, total] = await Promise.all([
+      Student.find(query).skip(skip).limit(limit),
+      Student.countDocuments(query),
+    ]);
+
+    res.json({ data, total, page, limit });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

@@ -38,7 +38,7 @@ export const startCronJobs = () => {
         const records = await Attendance.find({ studentId: s._id });
         if (records.length === 0) continue;
 
-        const presentCount = records.filter(r => r.status.toLowerCase() === 'present').length;
+        const presentCount = records.filter(r => r.status === 'Present').length;
         const rate = (presentCount / records.length) * 100;
 
         if (rate < 75) {

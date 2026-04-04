@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import Student from '../models/Student';
 import Attendance from '../models/Attendance';
 import Mark from '../models/Mark';
+import User from '../models/User';
 
 export const getDashboardStats = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -22,13 +23,61 @@ export const getDashboardStats = async (req: Request, res: Response): Promise<vo
     const totalMarks = await Mark.countDocuments();
     const pendingGrades = Math.max(0, totalStudents * 5 - totalMarks); // Assuming 5 subjects per student
 
+    const totalTeachers = await User.countDocuments({ role: 'Teacher' });
+
     res.status(200).json({
       totalStudents,
       averageAttendance,
       pendingGrades,
+      totalTeachers,
     });
   } catch (error: any) {
     res.status(500).json({ message: 'Error fetching stats', error: error.message });
+  }
+};
+
+export const getAtRiskStudents = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const agg = await Attendance.aggregate([
+      {
+        $group: {
+          _id: '$studentId',
+          total: { $sum: 1 },
+          present: { $sum: { $cond: [{ $eq: ['$status', 'Present'] }, 1, 0] } },
+        },
+      },
+      {
+        $addFields: {
+          attendanceRate: { $divide: ['$present', '$total'] },
+        },
+      },
+      {
+        $match: { attendanceRate: { $lt: 0.75 } },
+      },
+      {
+        $lookup: {
+          from: 'students',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'student',
+        },
+      },
+      { $unwind: '$student' },
+      {
+        $project: {
+          _id: 0,
+          studentId: '$_id',
+          name: '$student.name',
+          rollNo: '$student.rollNo',
+          attendanceRate: { $round: [{ $multiply: ['$attendanceRate', 100] }, 1] },
+        },
+      },
+      { $sort: { attendanceRate: 1 } },
+    ]);
+
+    res.status(200).json(agg);
+  } catch (error: any) {
+    res.status(500).json({ message: 'Error fetching at-risk students', error: error.message });
   }
 };
 

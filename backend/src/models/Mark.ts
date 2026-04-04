@@ -24,7 +24,7 @@ const MarkSchema: Schema = new Schema(
 );
 
 // Auto-compute grade letter before save
-MarkSchema.pre('save', function (next) {
+MarkSchema.pre('save', function () {
   const pct = (this.marks as number) / (this.totalMarks as number) * 100;
   if (pct >= 90)      this.grade = 'A+';
   else if (pct >= 80) this.grade = 'A';
@@ -32,7 +32,6 @@ MarkSchema.pre('save', function (next) {
   else if (pct >= 60) this.grade = 'C';
   else if (pct >= 50) this.grade = 'D';
   else                this.grade = 'F';
-  next();
 });
 
 // Unique: one mark per student per subject per exam type

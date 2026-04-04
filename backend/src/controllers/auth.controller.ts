@@ -46,9 +46,23 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
 export const loginUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password } = req.body;
+    console.log('[Login] Attempt for email:', email);
+    
     const user = await User.findOne({ email });
+    
+    if (!user) {
+      console.log('[Login] User not found:', email);
+      res.status(401).json({ message: 'Invalid email or password' });
+      return;
+    }
+    
+    console.log('[Login] User found:', { email: user.email, role: user.role });
+    
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+    console.log('[Login] Password valid:', isPasswordValid);
 
-    if (user && (await bcrypt.compare(password, user.passwordHash))) {
+    if (user && isPasswordValid) {
+      console.log('[Login] Success for:', email);
       res.json({
         _id: user._id,
         name: user.name,
@@ -57,9 +71,11 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
         token: generateToken(user._id as string, user.role)
       });
     } else {
+      console.log('[Login] Invalid password for:', email);
       res.status(401).json({ message: 'Invalid email or password' });
     }
   } catch (error: any) {
+    console.error('[Login] Error:', error);
     res.status(500).json({ message: error.message });
   }
 };

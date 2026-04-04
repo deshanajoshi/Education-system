@@ -25,6 +25,10 @@ export const getMarks = async (req: Request, res: Response): Promise<void> => {
   try {
     const { studentId, studentClass, subject, examType } = req.query;
 
+    const page  = parseInt(req.query.page  as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 50;
+    const skip  = (page - 1) * limit;
+
     const query: any = {};
 
     if (studentId)  query.studentId = studentId;
@@ -38,11 +42,16 @@ export const getMarks = async (req: Request, res: Response): Promise<void> => {
       query.studentId = { $in: studentIds.map((s: any) => s._id) };
     }
 
-    const marks = await Mark.find(query)
-      .populate('studentId', 'name rollNo studentClass section')
-      .sort({ createdAt: -1 });
+    const [data, total] = await Promise.all([
+      Mark.find(query)
+        .populate('studentId', 'name rollNo studentClass section')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Mark.countDocuments(query),
+    ]);
 
-    res.json(marks);
+    res.json({ data, total, page, limit });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

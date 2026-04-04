@@ -1,13 +1,16 @@
 import { Request, Response } from 'express';
 import Attendance from '../models/Attendance';
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // GET /api/attendance
-// Query: date, studentClass, section, studentId
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Query: date, studentClass, section, studentId, page, limit
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 export const getAttendance = async (req: Request, res: Response): Promise<void> => {
   try {
     const { date, studentClass, section, studentId } = req.query;
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 50;
+    const skip = (page - 1) * limit;
     const query: any = {};
 
     if (studentId) {
@@ -28,9 +31,11 @@ export const getAttendance = async (req: Request, res: Response): Promise<void> 
       query.date = { $gte: start, $lte: end };
     }
 
-    const attendances = await Attendance.find(query)
-      .populate('studentId', 'name rollNo');
-    res.json(attendances);
+    const [data, total] = await Promise.all([
+      Attendance.find(query).skip(skip).limit(limit).populate('studentId', 'name rollNo'),
+      Attendance.countDocuments(query),
+    ]);
+    res.json({ data, total, page, limit });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

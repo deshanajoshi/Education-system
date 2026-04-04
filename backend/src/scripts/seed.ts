@@ -98,9 +98,9 @@ const seedDB = async () => {
           studentId: student._id,
           subject,
           marks: score,
-          total: 100,
+          totalMarks: 100,
           grade,
-          examType: 'Midterm'
+          examType: 'midterm'
         });
       }
     }
