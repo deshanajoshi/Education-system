@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IMark extends Document {
+  schoolId: mongoose.Types.ObjectId;
   studentId: mongoose.Types.ObjectId;
   subject: string;        // Subject name, e.g. "Mathematics"
   marks: number;
@@ -13,6 +14,7 @@ export interface IMark extends Document {
 
 const MarkSchema: Schema = new Schema(
   {
+    schoolId:  { type: Schema.Types.ObjectId, ref: 'School', required: true },
     studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
     subject:   { type: String, required: true, trim: true },
     marks:     { type: Number, required: true, min: 0 },
@@ -34,7 +36,7 @@ MarkSchema.pre('save', function () {
   else                this.grade = 'F';
 });
 
-// Unique: one mark per student per subject per exam type
-MarkSchema.index({ studentId: 1, subject: 1, examType: 1 }, { unique: true });
+// Unique: one mark per student per subject per exam type per school
+MarkSchema.index({ schoolId: 1, studentId: 1, subject: 1, examType: 1 }, { unique: true });
 
 export default mongoose.models.Mark || mongoose.model<IMark>('Mark', MarkSchema);

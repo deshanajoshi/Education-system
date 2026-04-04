@@ -1,13 +1,16 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { AuthRequest } from '../middlewares/auth.middleware';
 import Timetable from '../models/Timetable';
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // GET /api/timetable?studentClass=10A
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-export const getTimetable = async (req: Request, res: Response): Promise<void> => {
+export const getTimetable = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { studentClass, section, teacherId } = req.query;
-    const query: any = {};
+    const schoolId = req.schoolId;
+    
+    const query: any = { schoolId };
     if (studentClass) query.studentClass = studentClass;
     if (section)      query.section      = section;
     if (teacherId)    query.teacherId    = teacherId;
@@ -22,10 +25,19 @@ export const getTimetable = async (req: Request, res: Response): Promise<void> =
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // POST /api/timetable  (add single entry)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-export const addTimetableEntry = async (req: Request, res: Response): Promise<void> => {
+export const addTimetableEntry = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { studentClass, section, day, timeSlot, subject } = req.body;
-    const entry = await Timetable.create({ studentClass, section, day, timeSlot, subject });
+    const schoolId = req.schoolId;
+    
+    const entry = await Timetable.create({ 
+      schoolId,
+      studentClass, 
+      section, 
+      day, 
+      timeSlot, 
+      subject 
+    });
     res.status(201).json(entry);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -34,18 +46,11 @@ export const addTimetableEntry = async (req: Request, res: Response): Promise<vo
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // POST /api/timetable/generate
-//
-// FIX: teacherId is NOT inserted at all — the schema field
-//      is optional (no required:true), so Mongoose is happy.
-//      Previously the insertMany loop was crashing silently
-//      because old cached schema still had required:true.
-//
-// Required body: { studentClass, section }
-// Optional body: { subjects: ["Math","Science",...] }
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-export const generateTimetable = async (req: Request, res: Response): Promise<void> => {
+export const generateTimetable = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { studentClass, section, subjects } = req.body;
+    const schoolId = req.schoolId;
 
     if (!studentClass || !section) {
       res.status(400).json({
@@ -69,23 +74,35 @@ export const generateTimetable = async (req: Request, res: Response): Promise<vo
     const slots = ['09:00-10:00', '10:00-11:00', '11:15-12:15', '12:15-13:15', '14:00-15:00'];
 
     // ── Delete old entries for this class+section ─
-    await Timetable.deleteMany({ studentClass, section });
+    await Timetable.deleteMany({ schoolId, studentClass, section });
 
-    // ── Build new entries (NO teacherId field at all) ─
+    // ── Build new entries ─
     const newEntries = [];
     let subjectIndex = 0;
 
     for (const day of days) {
       for (const slot of slots) {
         if (slot === '12:15-13:15') {
-          // Fixed: Lunch Break
-          newEntries.push({ studentClass, section, day, timeSlot: slot, subject: 'Lunch Break' });
+          // Lunch Break
+          newEntries.push({ 
+            schoolId,
+            studentClass, 
+            section, 
+            day, 
+            timeSlot: slot, 
+            subject: 'Lunch Break' 
+          });
         } else {
-          // Round-robin subject assignment — no duplicate within a day
           const subject = subjectList[subjectIndex % subjectList.length];
           subjectIndex++;
-          newEntries.push({ studentClass, section, day, timeSlot: slot, subject });
-          // teacherId is intentionally OMITTED — it's optional in the schema
+          newEntries.push({ 
+            schoolId,
+            studentClass, 
+            section, 
+            day, 
+            timeSlot: slot, 
+            subject 
+          });
         }
       }
     }
@@ -97,7 +114,6 @@ export const generateTimetable = async (req: Request, res: Response): Promise<vo
       timetable: created
     });
   } catch (error: any) {
-    // Return the real Mongoose error so it's visible
     console.error('[Timetable] Generate error:', error.message, error.errors);
     res.status(500).json({ message: error.message, detail: error.errors });
   }

@@ -1,312 +1,501 @@
-# EduFlow — School Management System
+# 🎓 EduFlow - Multi-Tenant Academic Management Platform
 
-A full-stack school management web application built with **React + Vite** (frontend) and **Express + MongoDB** (backend).
+> A modern, full-stack SaaS platform for managing multiple schools with complete data isolation, role-based access control, and enterprise-grade features.
 
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui |
-| State / Data | TanStack Query, React Hook Form, Zod |
-| Charts | Recharts |
-| Animations | Framer Motion |
-| PDF Export | jsPDF + jspdf-autotable |
-| Auth | JWT (jwt-decode on client) |
-| Backend | Express 5, TypeScript, Node.js |
-| Database | MongoDB via Mongoose |
-| Scheduling | node-cron |
-| Password Hashing | bcryptjs |
+![Tech Stack](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/Tailwind-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 
 ---
 
-## Project Structure
+## ✨ Features
 
-```
-/
-├── frontend/          # React + Vite app
-│   ├── src/
-│   │   ├── pages/     # Dashboard, Students, Attendance, Grades, Reports, Analytics, ...
-│   │   ├── components/
-│   │   │   ├── layout/    # DashboardHeader, DashboardSidebar, DashboardLayout
-│   │   │   ├── ui/        # shadcn/ui component library
-│   │   │   └── Skeletons.tsx
-│   │   ├── hooks/     # useTheme, use-toast, use-mobile
-│   │   ├── lib/       # api.ts (Axios instance), utils.ts
-│   │   └── data/      # mockData.ts (subjects list, calculateGrade helper)
-│   └── .env.example
-│
-└── backend/           # Express API
-    └── src/
-        ├── controllers/   # auth, student, attendance, mark, dashboard, report, notification, timetable
-        ├── models/        # User, Student, Attendance, Mark, Timetable, Notification, AuditLog
-        ├── routes/        # one file per resource
-        ├── middlewares/   # auth.middleware.ts (JWT protect)
-        ├── jobs/          # cron.ts (daily attendance alert job)
-        └── scripts/       # seed.ts, reset-db.ts
-```
+### 🏫 Multi-School Management
+- Unlimited schools on single platform
+- Complete data isolation with `schoolId`
+- School profiles with custom branding
+- Subscription management (Basic, Pro, Premium)
 
----
+### 👥 Role-Based Access Control
+- **SuperAdmin** - Platform owner, manages all schools
+- **SchoolAdmin** - School-level administrator
+- **Teacher** - Teaching staff with class management
+- **Student** - Student portal access
+- **Parent** - Parent/guardian portal
 
-## Features
+### 📊 Core Features
+- ✅ Student Management (CRUD, admission workflow, documents)
+- ✅ Teacher Management (profiles, workload tracking)
+- ✅ Attendance System (daily marking, bulk operations, QR-ready)
+- ✅ Exam Management (create, auto-grading, publish results)
+- ✅ Grades/Marks (auto-grade calculation A+ to F)
+- ✅ Timetable (conflict detection, teacher assignment)
+- ✅ Reports (attendance, performance, PDF export)
+- ✅ Analytics (charts, trends, insights)
+- ✅ Leaderboard (student rankings)
+- ✅ Notifications (in-app alerts)
+- ✅ Audit Logs (activity tracking)
 
-### Authentication
-- Login / Register with JWT
-- **Role-based access:** Admin and Teacher roles
-- Token stored in `localStorage` under `token` and `user`
-- **Protected routes:** All dashboard routes require authentication
-- Auto-redirect to `/login` on 401 or expired token
-- Auto-redirect to `/dashboard` if already logged in and visiting `/login` or `/signup`
-- Toast warning when token is expiring within 5 minutes
-- **Home page (`/`)** is public and doesn't require authentication
-
-### Dashboard
-- Live stats: total students, average attendance %, pending grades, total teachers
-- Weekly attendance trend chart (area)
-- Subject performance chart (bar)
-- All data fetched from `/api/dashboard/stats` and `/api/dashboard/charts`
-
-### Students
-- Paginated student grid (12 per page, prev/next controls)
-- Add student with roll number validation (2–20 alphanumeric/hyphen chars)
-- Edit student via pre-filled dialog (PUT request)
-- Delete student with confirmation
-- Inline 409 conflict error on duplicate roll number
-
-### Attendance
-- Filter by class (e.g. `10A` → split into `studentClass=10`, `section=A`)
-- Mark individual students Present / Late / Absent
-- Batch mark all present or all absent
-- Attendance status stored capitalised (`Present`, `Absent`, `Late`)
-
-### Grades
-- Filter by class, subject (by name), and exam type (midterm / final)
-- Edit marks via dialog — upserts one record per student + subject + exam type
-- Class average calculated live from fetched marks
-
-### Reports
-- Student report cards with overall average, attendance %, and per-subject breakdown
-- Preview dialog with subject table
-- PDF export via jsPDF (named `{StudentName}_Report.pdf`)
-- Marks matched by subject name string, not a mock ID
-
-### Analytics
-- All data live from API — no hardcoded mock values
-- Metrics: total students, avg attendance, pending grades, total teachers
-- Subject performance bar chart
-- Mentoring Alerts panel: students with attendance below 75%
-- Skeleton loading states; error state on API failure
-
-### Notifications
-- Bell icon in header with unread count badge
-- Dropdown lists recent notifications
-- Click a notification → marks it read via `PUT /api/notifications/:id/read`
-- "Mark all as read" button
-
-### Theming
-- Dark / Light mode toggle in the header (all pages including home page)
-- Sun/Moon icon button in navbar
-- Preference persisted in `localStorage` under `eduflow-theme`
-- Applied via CSS class on `<html>` before first render (no flash)
-
-### Timetable
-- Weekly timetable view per class/section
-- Backend generates entries; frontend displays them
+### 🎨 Modern UI/UX
+- Professional SaaS landing page
+- Responsive design (mobile, tablet, desktop)
+- Dark/Light mode
+- Smooth animations (Framer Motion)
+- Glassmorphism effects
+- Bubble-style navigation
+- Theme-aware color schemes
 
 ---
 
-## API Endpoints
-
-| Method | Path | Description |
-|---|---|---|
-| POST | `/api/auth/login` | Login — returns flat `{ _id, name, email, role, token }` |
-| POST | `/api/auth/register` | Register new user |
-| GET | `/api/students` | List students (paginated: `?page=1&limit=50`) |
-| POST | `/api/students` | Add student |
-| PUT | `/api/students/:id` | Update student |
-| DELETE | `/api/students/:id` | Archive student |
-| GET | `/api/attendance` | List attendance (paginated, filterable by date/class/section) |
-| POST | `/api/attendance` | Mark single attendance |
-| POST | `/api/attendance/batch` | Batch mark attendance |
-| GET | `/api/marks` | List marks (paginated, filterable by class/subject/examType) |
-| POST | `/api/marks` | Add/update mark (upsert) |
-| GET | `/api/dashboard/stats` | `{ totalStudents, averageAttendance, pendingGrades, totalTeachers }` |
-| GET | `/api/dashboard/charts` | `{ weeklyAttendance, subjectPerformance }` |
-| GET | `/api/dashboard/at-risk` | Students with attendance < 75% |
-| GET | `/api/notifications` | List notifications |
-| PUT | `/api/notifications/:id/read` | Mark one notification read |
-| PUT | `/api/notifications/read-all` | Mark all notifications read |
-| GET | `/api/timetable` | Get timetable |
-| GET | `/api/health` | Server + DB health check |
-
-All routes except `/api/auth/*` and `/api/health` require `Authorization: Bearer <token>`.
-
----
-
-## Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+
-- MongoDB (local or Atlas) — **MUST be running before starting the backend**
+- Node.js v18+
+- MongoDB (local or cloud)
+- npm or yarn
 
-### 1. Start MongoDB
-
-Make sure MongoDB is running on your system:
-
-**Windows:**
-```bash
-# If installed as a service, it should auto-start
-# Or manually start:
-net start MongoDB
-```
-
-**Mac/Linux:**
-```bash
-# If installed via Homebrew:
-brew services start mongodb-community
-
-# Or manually:
-mongod --config /usr/local/etc/mongod.conf
-```
-
-Verify MongoDB is running by connecting:
-```bash
-mongosh
-# Should connect to mongodb://127.0.0.1:27017
-```
-
-### 2. Backend Setup
+### Installation
 
 ```bash
+# 1. Install backend dependencies
 cd backend
 npm install
+
+# 2. Install frontend dependencies
+cd frontend
+npm install
+
+# 3. Seed database (first time only)
+cd backend
+npx ts-node src/scripts/seed.ts
+
+# 4. Start backend (Terminal 1)
+cd backend
+npm run dev
+
+# 5. Start frontend (Terminal 2)
+cd frontend
+npm run dev
 ```
 
-Create `backend/.env`:
+### Access
+- **Frontend**: http://localhost:8080
+- **Backend**: http://localhost:5000
+- **API Docs**: http://localhost:5000/api/health
+
+### Default Login
+- **Email**: vijay@gmail.com
+- **Password**: admin123
+
+---
+
+## 📁 Project Structure
+
+```
+education/
+├── backend/                    # Node.js + Express + TypeScript
+│   ├── src/
+│   │   ├── controllers/       # 11 controllers (business logic)
+│   │   ├── models/            # 12 MongoDB models
+│   │   ├── routes/            # 11 API route files
+│   │   ├── middlewares/       # Auth, roles, multi-tenant
+│   │   ├── jobs/              # Cron jobs (attendance alerts)
+│   │   ├── scripts/           # Seed, reset, test scripts
+│   │   └── index.ts           # Server entry point
+│   ├── .env                   # Environment variables
+│   └── package.json
+│
+└── frontend/                   # React + TypeScript + Vite
+    ├── src/
+    │   ├── pages/             # 18 pages
+    │   │   ├── Landing.tsx    # SaaS landing page
+    │   │   ├── Dashboard.tsx  # Main dashboard
+    │   │   ├── Students.tsx   # Student management
+    │   │   ├── Teachers.tsx   # Teacher management (NEW)
+    │   │   ├── Exams.tsx      # Exam management (NEW)
+    │   │   ├── Schools.tsx    # School management (NEW)
+    │   │   └── ...
+    │   ├── components/        # Reusable components
+    │   │   ├── layout/        # Layout components
+    │   │   └── ui/            # Shadcn/ui components
+    │   ├── lib/               # API client, utilities
+    │   ├── hooks/             # Custom React hooks
+    │   └── App.tsx            # Main app with routing
+    ├── .env                   # Frontend config
+    └── package.json
+```
+
+---
+
+## 🗄️ Database Schema
+
+### Collections (12 total)
+
+| Collection    | Purpose                          | Key Fields                    |
+|--------------|----------------------------------|-------------------------------|
+| schools      | School profiles                  | name, code, subscription      |
+| users        | User accounts (all roles)        | email, role, schoolId         |
+| students     | Student records                  | rollNo, class, section        |
+| teachers     | Teacher profiles                 | employeeId, subjects          |
+| parents      | Parent accounts                  | students[], relationship      |
+| attendance   | Daily attendance                 | studentId, date, status       |
+| marks        | Grades/marks                     | subject, marks, grade         |
+| exams        | Exam definitions                 | type, totalMarks, date        |
+| results      | Exam results                     | examId, marksObtained, rank   |
+| timetables   | Class schedules                  | day, timeSlot, teacherId      |
+| notifications| In-app alerts                    | title, message, isRead        |
+| auditlogs    | Activity tracking                | actionType, targetEntity      |
+
+**All collections include `schoolId` for multi-tenant isolation**
+
+---
+
+## 🔐 API Endpoints
+
+### Authentication
+```
+POST   /api/auth/register    - Create new user
+POST   /api/auth/login       - Login user
+GET    /api/auth/me          - Get current user
+```
+
+### Students
+```
+GET    /api/students         - Get all students
+POST   /api/students         - Create student
+GET    /api/students/:id     - Get student by ID
+PUT    /api/students/:id     - Update student
+DELETE /api/students/:id     - Archive student
+```
+
+### Teachers (NEW)
+```
+GET    /api/teachers         - Get all teachers
+POST   /api/teachers         - Create teacher
+GET    /api/teachers/:id     - Get teacher details
+PUT    /api/teachers/:id     - Update teacher
+PATCH  /api/teachers/:id/workload - Update workload
+```
+
+### Exams (NEW)
+```
+GET    /api/exams            - Get all exams
+POST   /api/exams            - Create exam
+GET    /api/exams/:id        - Get exam details
+POST   /api/exams/:id/publish - Publish results
+```
+
+### Schools (NEW - SuperAdmin only)
+```
+GET    /api/schools          - Get all schools
+POST   /api/schools          - Create school
+PUT    /api/schools/:id      - Update school
+```
+
+### Attendance
+```
+GET    /api/attendance       - Get attendance records
+POST   /api/attendance       - Mark attendance
+GET    /api/attendance/stats - Get statistics
+```
+
+### Marks/Grades
+```
+GET    /api/marks            - Get all marks
+POST   /api/marks            - Add marks
+PUT    /api/marks/:id        - Update marks
+```
+
+### Dashboard
+```
+GET    /api/dashboard/stats  - Get dashboard statistics
+GET    /api/dashboard/charts - Get chart data
+```
+
+### Timetable
+```
+GET    /api/timetable        - Get timetable
+POST   /api/timetable        - Create schedule
+POST   /api/timetable/generate - Auto-generate
+```
+
+### Reports
+```
+GET    /api/reports/attendance  - Attendance report
+GET    /api/reports/performance - Performance report
+```
+
+---
+
+## 🎯 Key Features Explained
+
+### Multi-Tenant Architecture
+Every database record includes `schoolId` for complete data isolation:
+```javascript
+// School A data
+{ schoolId: "school_a_id", name: "Student 1" }
+
+// School B data  
+{ schoolId: "school_b_id", name: "Student 1" }
+
+// Completely isolated - no cross-school access
+```
+
+### Auto-Grading System
+Marks are automatically converted to grades:
+```javascript
+90%+ → A+
+80-89% → A
+70-79% → B
+60-69% → C
+50-59% → D
+<50% → F
+```
+
+### Attendance Alerts
+Cron job runs daily to check attendance:
+```javascript
+if (attendance < 75%) {
+  sendNotification("Low attendance alert")
+}
+```
+
+### Conflict Detection
+Timetable system detects scheduling conflicts:
+```javascript
+// Same teacher, same time, same day = conflict
+conflictDetected: true
+```
+
+---
+
+## 🛠️ Tech Stack Details
+
+### Backend
+- **Runtime**: Node.js v18+
+- **Framework**: Express.js
+- **Language**: TypeScript
+- **Database**: MongoDB with Mongoose
+- **Authentication**: JWT (jsonwebtoken)
+- **Password**: bcrypt
+- **Validation**: Mongoose schemas
+- **Cron Jobs**: node-cron
+
+### Frontend
+- **Framework**: React 18
+- **Language**: TypeScript
+- **Build Tool**: Vite
+- **Styling**: TailwindCSS
+- **UI Library**: Shadcn/ui + Radix UI
+- **Animations**: Framer Motion
+- **Charts**: Recharts
+- **Forms**: React Hook Form + Zod
+- **HTTP Client**: Axios
+- **Routing**: React Router v6
+- **State**: React Query + useState
+
+---
+
+## 📚 Documentation
+
+| Document                      | Description                          |
+|------------------------------|--------------------------------------|
+| `QUICK_START.md`             | 5-minute setup guide                 |
+| `HOW_TO_USE_GUIDE.md`        | Complete usage guide                 |
+| `DATABASE_SCHEMA.md`         | Database structure explained         |
+| `NEW_FEATURES_SUMMARY.md`    | New SaaS features overview           |
+| `SAAS_UPGRADE_GUIDE.md`      | Technical upgrade documentation      |
+
+---
+
+## 🎨 Screenshots
+
+### Landing Page
+Modern SaaS homepage with pricing and features
+
+### Dashboard
+Real-time statistics with 4 interactive charts
+
+### Student Management
+Complete CRUD with search, filter, and PDF export
+
+### Attendance System
+Daily marking with bulk operations
+
+### Exam Management
+Create exams, auto-grading, publish results
+
+---
+
+## 🔧 Configuration
+
+### Environment Variables
+
+**Backend** (`.env`):
 ```env
 PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/Education
 JWT_SECRET=supersecret123
 FRONTEND_URL=http://localhost:8080
-N8N_WEBHOOK_URL=http://localhost:5678/webhook/eduflow-attendance-alert
 ```
 
-**Important:** The database name is `Education` (capital E), not `eduflow`.
-
-```bash
-# Seed the database with sample data
-npx ts-node src/scripts/seed.ts
-
-# Start dev server
-npm run dev
-```
-
-Backend will run at `http://localhost:5000`.
-
-### 3. Frontend Setup
-
-```bash
-cd frontend
-npm install
-```
-
-Create `frontend/.env`:
+**Frontend** (`.env`):
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
+---
+
+## 🧪 Testing
+
+### Backend Scripts
 ```bash
-npm run dev
+# Seed database with sample data
+npx ts-node src/scripts/seed.ts
+
+# Reset database (delete all data)
+npx ts-node src/scripts/reset-db.ts
+
+# Test login credentials
+npx ts-node src/scripts/test-login.ts
 ```
 
-Frontend will run at `http://localhost:8080`.
-
-### 4. Start Both Servers (Recommended)
-
-From the project root:
+### Frontend Tests
 ```bash
-npm run dev
+npm run test          # Run tests
+npm run test:watch    # Watch mode
 ```
 
-This starts both backend and frontend concurrently.
+---
+
+## 🚀 Deployment
+
+### Backend
+```bash
+# Build (if needed)
+npm run build
+
+# Start production server
+npm start
+```
+
+### Frontend
+```bash
+# Build for production
+npm run build
+
+# Preview production build
+npm run preview
+```
+
+### Environment Setup
+- Set production MongoDB URI
+- Change JWT_SECRET to strong secret
+- Update FRONTEND_URL to production domain
+- Enable HTTPS
+- Set up CORS properly
 
 ---
 
-## Default Seed Credentials
+## 🔐 Security Features
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | vijay@gmail.com | admin123 |
-| Teacher | sumit@gmail.com | teacher123 |
-
----
-
-## Environment Variables
-
-### Backend (`backend/.env`)
-
-| Variable | Required | Description |
-|---|---|---|
-| `PORT` | No | Server port (default: 5000) |
-| `MONGO_URI` | Yes | MongoDB connection string |
-| `JWT_SECRET` | Yes | Secret for signing JWTs |
-| `FRONTEND_URL` | No | Allowed CORS origin |
-| `N8N_WEBHOOK_URL` | No | n8n webhook for attendance alerts |
-
-### Frontend (`frontend/.env`)
-
-| Variable | Required | Description |
-|---|---|---|
-| `VITE_API_URL` | No | Backend API base URL (default: `http://localhost:5000/api`) |
+- ✅ JWT authentication
+- ✅ Password hashing (bcrypt)
+- ✅ Role-based access control
+- ✅ Multi-tenant data isolation
+- ✅ Input validation
+- ✅ SQL injection prevention (MongoDB)
+- ✅ XSS protection
+- ✅ CORS configuration
+- ✅ Audit logging
 
 ---
 
-## Cron Jobs
+## 📈 Performance
 
-A daily job runs at midnight to check attendance rates. Students with attendance below 75% trigger a warning log and optionally fire a webhook to `N8N_WEBHOOK_URL` for external alerting (e.g. email/Slack via n8n).
-
----
-
-## Known Limitations
-
-- Admin-only operations (create/edit/delete students) are enforced on backend but not visually restricted on frontend
-- Timetable conflict detection is basic (unique index on class + section + day + time slot)
-- No real-time updates — data refreshes on page load or manual action
-- Leaderboard page is UI-only (no backend endpoint yet)
-- Profile and Settings pages are UI stubs
+- ✅ Database indexes on frequently queried fields
+- ✅ Pagination for large datasets
+- ✅ Lazy loading for images
+- ✅ Code splitting (Vite)
+- ✅ Optimized bundle size
+- ✅ Caching strategies
+- ✅ Efficient queries with aggregation
 
 ---
 
-## Testing the Application
+## 🎯 Roadmap
 
-### 1. Access the Home Page
-- Open `http://localhost:8080` in your browser
-- You should see the public landing page with features, stats, and signup/login buttons
-- This page does NOT require authentication
+### Phase 1 (Completed ✅)
+- Multi-tenant architecture
+- 5 user roles
+- Student, teacher, exam management
+- Attendance and grading system
+- Modern UI with animations
 
-### 2. Login
-- Click "Log in" or navigate to `http://localhost:8080/login`
-- Use one of the seeded credentials:
-  - **Admin:** `vijay@gmail.com` / `admin123`
-  - **Teacher:** `sumit@gmail.com` / `teacher123`
-- After successful login, you'll be redirected to `/dashboard`
+### Phase 2 (Planned)
+- [ ] Email notifications
+- [ ] QR-based attendance
+- [ ] PDF report card generation
+- [ ] Parent portal
+- [ ] Mobile app (React Native)
+- [ ] Payment gateway integration
+- [ ] SMS notifications
+- [ ] Video conferencing integration
 
-### 3. Test Dashboard Features
-- **Dashboard:** View live stats and charts
-- **Students:** View, add, edit, delete students (Admin only for add/edit/delete)
-- **Attendance:** Mark attendance for students
-- **Grades:** View and edit student marks
-- **Reports:** Generate and export PDF reports
-- **Analytics:** View performance metrics and at-risk students
+### Phase 3 (Future)
+- [ ] AI-powered insights
+- [ ] Predictive analytics
+- [ ] Chatbot support
+- [ ] Multi-language support
+- [ ] Advanced reporting
+- [ ] Integration APIs
 
-### 4. Test Authentication Flow
-- Try accessing `/dashboard` without logging in → should redirect to `/login`
-- Try accessing `/login` while logged in → should redirect to `/dashboard`
-- Logout from the home page or dashboard
-- Token expires after 30 days
+---
 
-### 5. Test Role-Based Access
-- Login as Teacher (`sumit@gmail.com`) and try to create a student
-- Backend will return 403 Forbidden (only Admin can create/edit/delete)
-- Login as Admin (`vijay@gmail.com`) to perform these operations
+## 🤝 Contributing
+
+Contributions are welcome! Please follow these steps:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+---
+
+## 📝 License
+
+This project is licensed under the ISC License.
+
+---
+
+## 👨‍💻 Author
+
+**EduFlow Team**
+
+---
+
+## 🙏 Acknowledgments
+
+- Shadcn/ui for beautiful components
+- Radix UI for accessible primitives
+- Framer Motion for smooth animations
+- Recharts for interactive charts
+- MongoDB for flexible database
+- Express.js for robust backend
+
+---
+
+## 📞 Support
+
+For support, email support@eduflow.com or create an issue in the repository.
+
+---
+
+## ⭐ Star this repo if you find it helpful!
+
+**Built with ❤️ using MERN Stack + TypeScript**

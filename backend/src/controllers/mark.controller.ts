@@ -1,4 +1,5 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { AuthRequest } from '../middlewares/auth.middleware';
 import Mark from '../models/Mark';
 import AuditLog from '../models/AuditLog';
 
@@ -15,21 +16,17 @@ const computeGrade = (marks: number, totalMarks: number): string => {
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // GET /api/marks
-// Query params (all optional):
-//   studentId   — filter by MongoDB student _id
-//   studentClass— filter by class (looks up students first)
-//   subject     — filter by subject name (e.g. "Mathematics")
-//   examType    — filter by exam type (e.g. "midterm", "final")
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-export const getMarks = async (req: Request, res: Response): Promise<void> => {
+export const getMarks = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { studentId, studentClass, subject, examType } = req.query;
+    const schoolId = req.schoolId;
 
     const page  = parseInt(req.query.page  as string) || 1;
     const limit = parseInt(req.query.limit as string) || 50;
     const skip  = (page - 1) * limit;
 
-    const query: any = {};
+    const query: any = { schoolId };
 
     if (studentId)  query.studentId = studentId;
     if (subject)    query.subject   = subject;
@@ -38,7 +35,11 @@ export const getMarks = async (req: Request, res: Response): Promise<void> => {
     // If studentClass supplied, resolve it via student collection
     if (studentClass && !studentId) {
       const Student = (await import('../models/Student')).default;
-      const studentIds = await Student.find({ studentClass, isArchived: false }).select('_id');
+      const studentIds = await Student.find({ 
+        schoolId,
+        studentClass, 
+        isArchived: false 
+      }).select('_id');
       query.studentId = { $in: studentIds.map((s: any) => s._id) };
     }
 
@@ -59,12 +60,11 @@ export const getMarks = async (req: Request, res: Response): Promise<void> => {
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // POST /api/marks
-// Body: { studentId, subject, marks, totalMarks?, examType }
-// Upserts (one mark per student + subject + examType)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-export const addMark = async (req: Request, res: Response): Promise<void> => {
+export const addMark = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { studentId, subject, marks, totalMarks, examType } = req.body;
+    const schoolId = req.schoolId;
 
     if (!studentId || !subject || marks === undefined || !examType) {
       res.status(400).json({
@@ -83,15 +83,16 @@ export const addMark = async (req: Request, res: Response): Promise<void> => {
     const grade = computeGrade(Number(marks), total);
 
     const markEntry = await Mark.findOneAndUpdate(
-      { studentId, subject, examType },
+      { schoolId, studentId, subject, examType },
       { marks: Number(marks), totalMarks: total, grade },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
 
     // Audit log
     await AuditLog.create({
+      schoolId,
       actionType:   'GRADE_MODIFIED',
-      performedBy:  (req as any).user?.id || 'System',
+      performedBy:  req.user?.id || 'System',
       targetEntity: 'Mark',
       entityId:     markEntry._id,
       details:      `Updated marks for student ${studentId} in ${subject} (${examType}) to ${marks}/${total} — Grade: ${grade}`,

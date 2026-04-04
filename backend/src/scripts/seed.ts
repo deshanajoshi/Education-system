@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import User from '../models/User';
+import School from '../models/School';
 import Student from '../models/Student';
 import Attendance from '../models/Attendance';
 import Mark from '../models/Mark';
@@ -11,103 +12,124 @@ dotenv.config();
 
 const seedDB = async () => {
   try {
-    const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/eduflow';
+    const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/Education';
     await mongoose.connect(uri);
-    console.log('Connected to DB for seeding...');
+    console.log('✅ Connected to DB for seeding...');
 
     // Clear existing data
     await User.deleteMany({});
+    await School.deleteMany({});
     await Student.deleteMany({});
     await Attendance.deleteMany({});
     await Mark.deleteMany({});
     await Timetable.deleteMany({});
 
-    console.log('Cleared existing data.');
+    console.log('🗑️  Cleared existing data.');
 
-    // 1. Create Users
+    // 1. Create Default School
+    const school = await School.create({
+      name: 'Springfield High School',
+      code: 'SHS2024',
+      email: 'admin@springfield.edu',
+      phone: '+1234567890',
+      address: '123 Main St, Springfield',
+      subscription: {
+        plan: 'pro',
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+        isActive: true
+      },
+      isActive: true
+    });
+
+    console.log('🏫 Created School:', school.name);
+
+    // 2. Create Users
     const salt = await bcrypt.genSalt(10);
     const adminPassword = await bcrypt.hash('admin123', salt);
     const teacherPassword = await bcrypt.hash('teacher123', salt);
 
     const admin = await User.create({
-      name: 'Admin User',
+      name: 'Vijay Admin',
       email: 'vijay@gmail.com',
       passwordHash: adminPassword,
-      role: 'Admin'
+      role: 'Admin',
+      schoolId: school._id
     });
 
     const teacher = await User.create({
-      name: 'John Doe',
+      name: 'Sumit Teacher',
       email: 'sumit@gmail.com',
       passwordHash: teacherPassword,
-      role: 'Teacher'
+      role: 'Teacher',
+      schoolId: school._id
     });
 
-    console.log('Created Users.');
+    console.log('👥 Created Users.');
 
-    // 2. Create Students
+    // 3. Create Students
     const studentNames = ['Alice Smith', 'Bob Johnson', 'Charlie Brown', 'Diana Prince', 'Eve Adams'];
     const students = [];
 
     for (let i = 0; i < studentNames.length; i++) {
       const student = await Student.create({
+        schoolId: school._id,
         name: studentNames[i],
         rollNo: `CS2024-${i + 1}00`,
         studentClass: '10',
         section: 'A',
         dob: '2008-05-14',
-        parentContact: '555-010' + i
+        parentContact: '555-010' + i,
+        admissionDate: new Date(),
+        admissionStatus: 'approved'
       });
       students.push(student);
     }
 
-    console.log('Created Students.');
+    console.log('🎓 Created Students.');
 
-    // 3. Create Attendance (last 7 days)
+    // 4. Create Attendance (last 7 days)
     const today = new Date();
     for (let i = 0; i < 7; i++) {
       const date = new Date(today);
       date.setDate(today.getDate() - i);
+      date.setHours(0, 0, 0, 0);
 
       for (const student of students) {
-        // slightly random attendance
         const status = Math.random() > 0.15 ? 'Present' : 'Absent';
         await Attendance.create({
+          schoolId: school._id,
           studentId: student._id,
           date,
           status,
           studentClass: student.studentClass,
-          section: student.section
+          section: student.section,
+          markedBy: teacher._id
         });
       }
     }
 
-    console.log('Created Attendance.');
+    console.log('✅ Created Attendance.');
 
-    // 4. Create Marks
+    // 5. Create Marks
     const subjects = ['Mathematics', 'Science', 'English'];
     for (const student of students) {
       for (const subject of subjects) {
-        // random score between 60 and 100
         const score = Math.floor(Math.random() * 41) + 60;
-        let grade = 'A';
-        if (score < 70) grade = 'C';
-        else if (score < 85) grade = 'B';
-
         await Mark.create({
+          schoolId: school._id,
           studentId: student._id,
           subject,
           marks: score,
           totalMarks: 100,
-          grade,
           examType: 'midterm'
         });
       }
     }
 
-    console.log('Created Marks.');
+    console.log('📝 Created Marks.');
 
-    // 5. Create Timetable
+    // 6. Create Timetable
     const days = ['Monday', 'Tuesday', 'Wednesday'];
     const slots = ['09:00-10:00', '10:00-11:00'];
 
@@ -115,6 +137,7 @@ const seedDB = async () => {
       for (const slot of slots) {
         const subject = subjects[Math.floor(Math.random() * subjects.length)];
         await Timetable.create({
+          schoolId: school._id,
           studentClass: '10',
           section: 'A',
           day,
@@ -125,11 +148,12 @@ const seedDB = async () => {
       }
     }
 
-    console.log('Created Timetable.');
-    console.log('Seeding complete!');
+    console.log('📅 Created Timetable.');
+    console.log('\n🎉 Seeding complete!');
+    console.log('\n🔐 Login: vijay@gmail.com / admin123');
     process.exit(0);
   } catch (error) {
-    console.error('Seeding error:', error);
+    console.error('❌ Seeding error:', error);
     process.exit(1);
   }
 };

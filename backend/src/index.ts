@@ -10,6 +10,9 @@ import timetableRoutes from './routes/timetable.routes';
 import dashboardRoutes from './routes/dashboard.routes';
 import reportRoutes from './routes/report.routes';
 import notificationRoutes from './routes/notification.routes';
+import schoolRoutes from './routes/school.routes';
+import teacherRoutes from './routes/teacher.routes';
+import examRoutes from './routes/exam.routes';
 import { startCronJobs } from './jobs/cron';
 
 dotenv.config();
@@ -37,6 +40,9 @@ app.use('/api/timetable', timetableRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/schools', schoolRoutes);
+app.use('/api/teachers', teacherRoutes);
+app.use('/api/exams', examRoutes);
 
 app.get('/api/health', (_req: Request, res: Response) => {
   const dbState = mongoose.connection.readyState;

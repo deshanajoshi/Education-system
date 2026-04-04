@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface INotification extends Document {
+  schoolId: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
   title: string;
   message: string;
@@ -12,6 +13,7 @@ export interface INotification extends Document {
 
 const NotificationSchema: Schema = new Schema(
   {
+    schoolId: { type: Schema.Types.ObjectId, ref: 'School', required: true },
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     title: { type: String, required: true },
     message: { type: String, required: true },
@@ -24,5 +26,8 @@ const NotificationSchema: Schema = new Schema(
   },
   { timestamps: true }
 );
+
+// Index for efficient queries
+NotificationSchema.index({ schoolId: 1, userId: 1, isRead: 1 });
 
 export default mongoose.models.Notification || mongoose.model<INotification>('Notification', NotificationSchema);
