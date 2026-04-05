@@ -490,11 +490,7 @@ This project is licensed under the ISC License.
 
 ---
 
-## 📞 Support
 
-For support, email support@eduflow.com or create an issue in the repository.
-
----
 
 ## ⭐ Star this repo if you find it helpful!
 
